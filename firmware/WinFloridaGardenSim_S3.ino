@@ -1223,7 +1223,7 @@ const char *farmerCharacterName(uint8_t character) {
   if (character == 12) return "Sammie";
   if (character == 13) return "Bradley";
   if (character == 14) return "Ashley";
-  if (character == 15) return "IPM";
+  if (character == 15) return "Matt";
   return "Conor";
 }
 
@@ -1789,7 +1789,7 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
   if (character == 12) hair = rgb565(126, 57, 43);
   if (character == 13) hair = rgb565(91, 58, 35);
   if (character == 14) hair = rgb565(45, 29, 24);
-  if (character == 15) hair = rgb565(142, 132, 112); // close sandy-gray buzz cut
+  if (character == 15) hair = rgb565(43, 34, 31); // dark buzz cut with subtle salt-and-pepper detail
 
   // Same compact head footprint as the original cast. Face is drawn over
   // the hair silhouette so the features read as a face at selector scale.
@@ -1881,22 +1881,31 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
     game.drawPixel(cx + GP(5), cy + GP(5), smile);
     game.drawFastVLine(cx + GP(-12), cy + GP(1), GP(15), rgb565(73, 47, 35));
     game.drawFastVLine(cx + GP(12), cy + GP(1), GP(15), rgb565(73, 47, 35));
-  } else if (character == 15) { // IPM: close buzz, salt-and-pepper stubble, easy grin
-    uint16_t stubble = rgb565(111, 105, 94);
+  } else if (character == 15) { // Matt: rounder face, dark buzz cut, visible dark salt-and-pepper stubble
+    const uint16_t stubble = rgb565(83, 73, 68);
+    const uint16_t pepper = rgb565(91, 82, 77);
+    // Broaden the lower face into one continuous rounded silhouette so the
+    // cheek and jaw stubble sits on skin instead of extending beyond its edge.
+    game.fillRoundRect(cx + GP(-12), cy + GP(-2), GP(24), GP(16), GP(9), skin);
+    game.fillCircle(cx + GP(-6), cy + GP(2), GP(6), skin);
+    game.fillCircle(cx + GP(6), cy + GP(2), GP(6), skin);
+    // Close dark-brown buzz, with only a few muted pepper-gray strands.
     game.fillRoundRect(cx + GP(-13), cy + GP(-15), GP(26), GP(8), GP(4), hair);
-    game.drawFastHLine(cx + GP(-9), cy + GP(-13), GP(18), rgb565(180, 169, 147));
+    game.drawFastHLine(cx + GP(-9), cy + GP(-13), GP(18), rgb565(70, 59, 54));
     for (int x = -10; x <= 10; x += 4)
-      game.drawPixel(cx + GP(x), cy + GP(-10 + (abs(x) % 3)), rgb565(105, 98, 87));
+      game.drawPixel(cx + GP(x), cy + GP(-10 + (abs(x) % 3)),
+                     (x == -6 || x == 2 || x == 10) ? rgb565(103, 96, 91) : pepper);
+    // Stubble is deliberately darker and more continuous along both cheeks,
+    // jawline and chin so it remains visible at the small grower-picker scale.
+    for (int x = -9; x <= 9; x += 3) {
+      game.drawPixel(cx + GP(x), cy + GP(7), stubble);
+      game.drawPixel(cx + GP(x), cy + GP(9), stubble);
+    }
+    game.drawFastVLine(cx + GP(-9), cy + GP(3), GP(5), stubble);
+    game.drawFastVLine(cx + GP(9), cy + GP(3), GP(5), stubble);
     game.drawFastHLine(cx + GP(-5), cy + GP(6), GP(10), smile);
     game.drawPixel(cx + GP(-6), cy + GP(5), smile);
     game.drawPixel(cx + GP(5), cy + GP(5), smile);
-    // Light, even stubble across the jaw and cheeks, not a full beard.
-    for (int x = -8; x <= 8; x += 3) {
-      game.drawPixel(cx + GP(x), cy + GP(9), stubble);
-      game.drawPixel(cx + GP(x), cy + GP(7), stubble);
-    }
-    game.drawFastVLine(cx + GP(-9), cy + GP(4), GP(4), stubble);
-    game.drawFastVLine(cx + GP(9), cy + GP(4), GP(4), stubble);
   }
 
   // Signature dark Ray-Ban-style grow glasses for the full cast.
