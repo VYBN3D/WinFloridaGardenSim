@@ -129,7 +129,7 @@ footer{border-top:1px solid var(--line);padding:18px;text-align:center;color:var
   <h2>THE GROW ROOM,<br>IN YOUR BROWSER</h2>
   <p>A full emulator of the WinFlorida ESP32-S3 grow board. The screen below runs the same
   vector art, the same bitmap fonts and the same real-time grow clock as the firmware —
-  touch it like the panel, press <b style="color:#9fd4b4">BOOT</b> like the board. Your crop
+  touch it like the panel, tap the on-screen <b style="color:#9fd4b4">BOOT</b> button when needed. Your crop
   grows in real time and keeps growing after you close the tab.</p>
 
   <div class="deviceWrap">
@@ -167,7 +167,7 @@ footer{border-top:1px solid var(--line);padding:18px;text-align:center;color:var
 
   <div class="keyRow">
     <div class="k"><b>TOUCH</b> the screen like the panel</div>
-    <div class="k"><b>BOOT</b> opens POWER — quick press sleeps, hold 1.5s deep-sleeps</div>
+    <div class="k"><b>BOOT BUTTON</b> opens POWER — quick press sleeps, hold 1.5s deep-sleeps</div>
     <div class="k"><b>AUDIO</b> starts on first tap · <b>⛶</b> fills the screen (landscape where the browser allows)</div>
   </div>
 </div>
@@ -591,8 +591,7 @@ if (bootBtn) {
   bootBtn.addEventListener('pointerup', bootRelease, { passive: false });
   bootBtn.addEventListener('pointerleave', () => bootRelease());
 }
-window.addEventListener('keydown', e => { if (e.key === 'b' && !bootDown) bootPress(); });
-window.addEventListener('keyup', e => { if (e.key === 'b') bootRelease(); });
+// WebPort BOOT is intentionally controlled only by its on-screen button, not keyboard keys.
 
 // ---- sleep display ----
 let displaySleeping = false;
