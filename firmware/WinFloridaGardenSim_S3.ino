@@ -256,6 +256,8 @@ bool waterAnimActive = false;           // non-blocking watering animation
 int waterAnimFrame = 0;
 unsigned long waterAnimNextAt = 0;
 bool farmerOverlayActive = false;       // non-blocking farmer visit overlay
+bool farmerOverlayIsIPMVisitor = false;  // true only for the fully suited pest specialist visit
+uint8_t farmerOverlayCharacter = 255;   // 255 = selected grower; 15 = IPM visitor
 unsigned long farmerOverlayUntil = 0;
 bool overlayDirty = false;              // garden repaint landed under the overlay
 TFT_eSprite frameBuf = TFT_eSprite(&canvas);    // full-frame render buffer
@@ -329,6 +331,14 @@ struct FarmerSaying {
 
 FarmerSaying farmerOverlaySaying;   // saying shown by the overlay (copyable)
 
+const FarmerSaying ipmPestSayings[5] = {
+  {"Found the freeloaders.", "Eviction time."},
+  {"Mites better move.", "I'm on the clock."},
+  {"Tiny bugs, big", "career consequences."},
+  {"Leaf thieves?", "Not on my watch."},
+  {"The bugs failed", "their inspection."}
+};
+
 const FarmerSaying farmerSayings[20] = {
   {"Fire!", ""},
   {"Dang, that looks", "Terpy."},
@@ -396,6 +406,8 @@ void animatePestInvasion();
 void drawNearbyKeyboardRow(const char *keys, int count, int startX, int y);
 void drawGardenActions();
 void waitForCutsceneContinue();
+void startFarmerOverlay();
+void startIPMOverlay();
 
 // Firmware identity, shown in the boot log and on the Options page.
 #define FW_VERSION "v43"
@@ -1211,7 +1223,14 @@ const char *farmerCharacterName(uint8_t character) {
   if (character == 12) return "Sammie";
   if (character == 13) return "Bradley";
   if (character == 14) return "Ashley";
+  if (character == 15) return "IPM";
   return "Conor";
+}
+
+uint16_t farmerShirtColor(uint8_t character) {
+  // Every selectable grower, including IPM when selected as the main grower,
+  // wears the same standard green team shirt.
+  return rgb565(39, 132, 71);
 }
 
 void saveGame() {
@@ -1401,7 +1420,7 @@ void loadGame() {
   plantVariant = preferences.getUShort("plantVar", 1);
   firstPlantingDone = preferences.getBool("plantDone", true);
   farmerCharacter = preferences.getUChar("farmer", 0);
-  if (farmerCharacter > 14) farmerCharacter = 0;
+  if (farmerCharacter > 15) farmerCharacter = 0;
   farmerCharacterChosen = preferences.getBool("farmerChosen", firstPlantingDone);
   plantedPotMask = preferences.getUChar("plantMask", firstPlantingDone ? 0x0F : 0);
   uint8_t afterPlant = preferences.getUChar("afterPlant", (uint8_t)GARDEN);
@@ -1770,6 +1789,7 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
   if (character == 12) hair = rgb565(126, 57, 43);
   if (character == 13) hair = rgb565(91, 58, 35);
   if (character == 14) hair = rgb565(45, 29, 24);
+  if (character == 15) hair = rgb565(142, 132, 112); // close sandy-gray buzz cut
 
   // Same compact head footprint as the original cast. Face is drawn over
   // the hair silhouette so the features read as a face at selector scale.
@@ -1861,11 +1881,27 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
     game.drawPixel(cx + GP(5), cy + GP(5), smile);
     game.drawFastVLine(cx + GP(-12), cy + GP(1), GP(15), rgb565(73, 47, 35));
     game.drawFastVLine(cx + GP(12), cy + GP(1), GP(15), rgb565(73, 47, 35));
+  } else if (character == 15) { // IPM: close buzz, salt-and-pepper stubble, easy grin
+    uint16_t stubble = rgb565(111, 105, 94);
+    game.fillRoundRect(cx + GP(-13), cy + GP(-15), GP(26), GP(8), GP(4), hair);
+    game.drawFastHLine(cx + GP(-9), cy + GP(-13), GP(18), rgb565(180, 169, 147));
+    for (int x = -10; x <= 10; x += 4)
+      game.drawPixel(cx + GP(x), cy + GP(-10 + (abs(x) % 3)), rgb565(105, 98, 87));
+    game.drawFastHLine(cx + GP(-5), cy + GP(6), GP(10), smile);
+    game.drawPixel(cx + GP(-6), cy + GP(5), smile);
+    game.drawPixel(cx + GP(5), cy + GP(5), smile);
+    // Light, even stubble across the jaw and cheeks, not a full beard.
+    for (int x = -8; x <= 8; x += 3) {
+      game.drawPixel(cx + GP(x), cy + GP(9), stubble);
+      game.drawPixel(cx + GP(x), cy + GP(7), stubble);
+    }
+    game.drawFastVLine(cx + GP(-9), cy + GP(4), GP(4), stubble);
+    game.drawFastVLine(cx + GP(9), cy + GP(4), GP(4), stubble);
   }
 
   // Signature dark Ray-Ban-style grow glasses for the full cast.
   // Sergio (6) and Sammie (12) keep their clear prescription-style frames.
-  if (character == 10 || character == 11 || character == 13) {
+  if (character == 10 || character == 11 || character == 13 || character == 15) {
     uint16_t frame = rgb565(24, 25, 27);
     game.fillRoundRect(cx + GP(-10), cy + GP(-6), GP(9), GP(8), GP(1), frame);
     game.fillRoundRect(cx + GP(1), cy + GP(-6), GP(9), GP(8), GP(1), frame);
@@ -1878,7 +1914,7 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
 }
 
 void drawFarmerHeadLarge(int cx, int cy, uint8_t character) {
-  if (character >= 10 && character <= 14) { drawNewGrowerHead(cx, cy, character, 1.0f); return; }
+  if (character >= 10 && character <= 15) { drawNewGrowerHead(cx, cy, character, 1.0f); return; }
   uint16_t hair = character == 3 ? rgb565(210, 176, 104) : rgb565(35, 27, 26);
   uint16_t skin = character == 2 ? rgb565(133, 84, 61)
                 : character == 6 ? rgb565(172, 112, 78)
@@ -2104,6 +2140,7 @@ void drawCharacterMini(int cx, int top, uint8_t character) {
                 : character == 12 ? rgb565(126, 57, 43)
                 : character == 13 ? rgb565(91, 58, 35)
                 : character == 14 ? rgb565(45, 29, 24)
+                : character == 15 ? rgb565(142, 132, 112)
                 : rgb565(35, 27, 26);
   uint16_t skin = character == 2 ? rgb565(133, 84, 61)
                 : character == 6 ? rgb565(172, 112, 78)
@@ -2113,7 +2150,7 @@ void drawCharacterMini(int cx, int top, uint8_t character) {
   int faceY = top + 8;
   game.fillRoundRect(cx - 9, top, 18, character == 6 ? 10 : 15, 7, hair);
   game.fillCircle(cx, faceY, 6, skin);
-  if (character >= 10 && character <= 14) {
+  if (character >= 10 && character <= 15) {
     if (character == 12 || character == 14) {
       game.fillRoundRect(cx - 10, top - 1, 20, 7, 4, hair);
       game.drawFastVLine(cx - 8, top + 5, 11, hair);
@@ -2180,7 +2217,7 @@ void drawCharacterMini(int cx, int top, uint8_t character) {
     game.drawFastVLine(cx - 8, top + 6, 11, hair);
     game.drawFastVLine(cx + 7, top + 6, 11, hair);
   }
-  game.fillRoundRect(cx - 7, top + 15, 14, 8, 3, rgb565(39, 132, 71));
+  game.fillRoundRect(cx - 7, top + 15, 14, 8, 3, farmerShirtColor(character));
   game.fillRect(cx - 5, top + 23, 4, 4, black);
   game.fillRect(cx + 1, top + 23, 4, 4, black);
 }
@@ -4006,7 +4043,7 @@ void drawCharacterSelectPage() {
     game.drawLine(286, 6, 294, 14, RED);
     game.drawLine(294, 6, 286, 14, RED);
   }
-  uint8_t c = characterSelectIndex % 15;
+  uint8_t c = characterSelectIndex % 16;
   game.fillRoundRect(58, 30, 204, 160, 10, PANEL);
   game.drawRoundRect(58, 30, 204, 160, 10, ACCENT_DARK);
   drawFarmerHeadLarge(160, 90, c);
@@ -4551,6 +4588,7 @@ void treatPests() {
   pestSeverity = 0;
   vigor = min(100, vigor + 12);
   saveGame();
+  startIPMOverlay();  // IPM arrives even when a different grower is selected
 }
 
 void finishHarvest(bool makeHash) {
@@ -5114,7 +5152,7 @@ void resetGame() {
 void drawWateringFrame(int frame) {
   // The selected farmer crosses the room in the shared branded outfit.
   uint16_t skin = farmerCharacter == 2 ? rgb565(133, 84, 61) : rgb565(230, 184, 143);
-  uint16_t shirt = rgb565(39, 132, 71);
+  uint16_t shirt = farmerShirtColor(farmerCharacter);
   uint16_t pants = rgb565(22, 23, 26);
   uint16_t can = rgb565(202, 169, 73);
   uint16_t water = rgb565(76, 184, 230);
@@ -5154,6 +5192,7 @@ void startWateringAnimation() {
   // Non-blocking: draw the base scene and frame 0 now; the loop steps the
   // remaining frames so taps and nav stay live throughout.
   farmerOverlayActive = false;  // the base redraw wipes the farmer anyway
+  farmerOverlayIsIPMVisitor = false;
   waterAnimActive = true;
   waterAnimFrame = 1;
   game.fillScreen(BG);
@@ -5183,19 +5222,21 @@ void stepWateringAnimation() {
 }
 
 void drawFarmerInspector(int pose) {
-  uint16_t shirt = rgb565(39, 132, 71);
-  uint16_t pants = rgb565(22, 23, 26);
-  uint16_t skin = farmerCharacter == 2 ? rgb565(133, 84, 61) : rgb565(230, 184, 143);
-  // Fullscreen: standing on the floor at the right, drawn 1.5x so he reads
-  // at room scale. Garden view: standing just left of the stats panel, as if
-  // he walked out from behind it.
+  uint8_t character = farmerOverlayCharacter < 16 ? farmerOverlayCharacter : farmerCharacter;
+  const bool suitedIPM = farmerOverlayIsIPMVisitor && character == 15;
+  uint16_t shirt = suitedIPM ? rgb565(242, 244, 239) : farmerShirtColor(character);
+  uint16_t pants = suitedIPM ? rgb565(238, 240, 235) : rgb565(22, 23, 26);
+  uint16_t skin = character == 2 ? rgb565(133, 84, 61) : rgb565(230, 184, 143);
+  // IPM enters from the left so the selected grower has room to appear too.
+  // The selected IPM grower also uses the left entrance, but keeps the normal outfit.
   const float fs = page == PLANT_VIEW ? 1.5f : 1.0f;
-  const int cx = page == PLANT_VIEW ? 274 : 152;
+  const int cx = (suitedIPM || character == 15) ? (page == PLANT_VIEW ? 62 : 34)
+                                                  : (page == PLANT_VIEW ? 274 : 152);
   const int footY = page == PLANT_VIEW ? 230 : 168;
   const int legH = (int)(18 * fs);
   const int legW = (int)(6 * fs);
-  int torsoW = (int)((farmerCharacter == 4 ? 34 : 28) * fs);
-  int torsoH = (int)((farmerCharacter == 4 ? 36 : 41) * fs);
+  int torsoW = (int)((character == 4 ? 34 : 28) * fs);
+  int torsoH = (int)((character == 4 ? 36 : 41) * fs);
   game.fillRect(cx - (int)(9 * fs), footY - legH, legW, legH, pants);
   game.fillRect(cx + (int)(3 * fs), footY - legH, legW, legH, pants);
   game.fillRoundRect(cx - torsoW / 2, footY - legH - torsoH, torsoW, torsoH, 6, shirt);
@@ -5203,20 +5244,37 @@ void drawFarmerInspector(int pose) {
                      (int)(6 * fs), torsoH - (int)(8 * fs), 3, shirt);
   game.fillRoundRect(cx + torsoW / 2 - (int)(2 * fs), footY - legH - torsoH + (int)(5 * fs),
                      (int)(6 * fs), torsoH - (int)(8 * fs), 3, shirt);
-  drawLeafLogo(cx - (int)(12 * fs), footY - legH - torsoH + (int)(3 * fs), 1, TFT_WHITE);
+  uint16_t seam = rgb565(190, 197, 192);
+  if (suitedIPM) {
+    // Full Tyvek-style PPE: hood around the head, zipped coverall, taped cuffs,
+    // gloves and boot covers. The face/glasses remain visible and recognizable.
+    game.drawFastVLine(cx, footY - legH - torsoH + (int)(5 * fs), (int)(torsoH - 8 * fs), seam);
+    game.drawFastHLine(cx - torsoW / 2 + 2, footY - legH - torsoH + (int)(8 * fs), torsoW - 4, seam);
+    game.fillRoundRect(cx - (int)(13 * fs), footY - (int)(31 * fs), (int)(8 * fs), (int)(5 * fs), 2, TFT_WHITE);
+    game.fillRoundRect(cx + (int)(5 * fs), footY - (int)(31 * fs), (int)(8 * fs), (int)(5 * fs), 2, TFT_WHITE);
+    game.drawFastHLine(cx - (int)(10 * fs), footY - (int)(2 * fs), (int)(20 * fs), seam);
+  } else {
+    drawLeafLogo(cx - (int)(12 * fs), footY - legH - torsoH + (int)(3 * fs), 1, TFT_WHITE);
+  }
   game.drawLine(cx - torsoW / 2 - (int)(3 * fs), footY - (int)(31 * fs),
-                cx - torsoW / 2, footY - (int)(24 * fs), skin);
+                cx - torsoW / 2, footY - (int)(24 * fs), suitedIPM ? TFT_WHITE : skin);
   game.drawLine(cx + torsoW / 2 + (int)(1 * fs), footY - (int)(31 * fs),
-                cx + torsoW / 2 - (int)(2 * fs), footY - (int)(24 * fs), skin);
-  drawFarmerHeadScaled(cx, footY - (int)(59 * fs), farmerCharacter, fs);
+                cx + torsoW / 2 - (int)(2 * fs), footY - (int)(24 * fs), suitedIPM ? TFT_WHITE : skin);
+  drawFarmerHeadScaled(cx, footY - (int)(59 * fs), character, fs);
+  if (suitedIPM) {
+    uint16_t hood = rgb565(244, 246, 241);
+    game.drawRoundRect(cx - (int)(17 * fs), footY - (int)(73 * fs), (int)(34 * fs), (int)(32 * fs), (int)(12 * fs), hood);
+    game.drawFastHLine(cx - (int)(14 * fs), footY - (int)(45 * fs), (int)(28 * fs), seam);
+  }
 }
 
 void drawFarmerSpeechBubble(const FarmerSaying &saying) {
   bool zoomed = page == PLANT_VIEW;
-  int bubbleX = zoomed ? 181 : 59;
+  bool leftVisitor = farmerOverlayIsIPMVisitor || farmerOverlayCharacter == 15;
+  int bubbleX = leftVisitor ? (zoomed ? 8 : 6) : (zoomed ? 181 : 59);
   int bubbleY = zoomed ? 80 : 37;
   int tailY = bubbleY + 43;
-  int apexX = bubbleX + 79;   // tail points at the farmer's head
+  int apexX = leftVisitor ? bubbleX + 32 : bubbleX + 79;   // tail points at the farmer's head
   game.fillTriangle(apexX - 10, tailY - 2, apexX + 6, tailY - 2, apexX, tailY + 13, TFT_WHITE);
   game.drawTriangle(apexX - 10, tailY - 2, apexX + 6, tailY - 2, apexX, tailY + 13, PANEL_LIGHT);
   game.fillRoundRect(bubbleX, bubbleY, 132, 43, 7, TFT_WHITE);
@@ -5227,9 +5285,31 @@ void drawFarmerSpeechBubble(const FarmerSaying &saying) {
 }
 
 void startFarmerOverlay() {
-  // Non-blocking: draw the farmer and bubble once; refreshNearbyPopup()
+  // Non-blocking: draw the selected grower and bubble once; refreshNearbyPopup()
   // re-stamps them only after a repaint and restores the art when he leaves.
-  farmerOverlaySaying = farmerSayings[random(20)];
+  farmerOverlayCharacter = farmerCharacter;
+  farmerOverlayIsIPMVisitor = false;
+  farmerOverlaySaying = farmerCharacter == 15
+      ? ipmPestSayings[random(5)] : farmerSayings[random(20)];
+  farmerOverlayActive = true;
+  farmerOverlayUntil = millis() + 4200UL;
+  overlayDirty = false;
+  drawFarmerInspector(2);
+  drawFarmerSpeechBubble(farmerOverlaySaying);
+  presentFrame();
+}
+
+void startIPMOverlay() {
+  // If IPM is already the selected grower, show that one character only.
+  // Otherwise bring in a separate, fully suited visitor from the left.
+  if (farmerCharacter == 15) {
+    farmerOverlayCharacter = 15;
+    farmerOverlayIsIPMVisitor = false;
+  } else {
+    farmerOverlayCharacter = 15;
+    farmerOverlayIsIPMVisitor = true;
+  }
+  farmerOverlaySaying = ipmPestSayings[random(5)];
   farmerOverlayActive = true;
   farmerOverlayUntil = millis() + 4200UL;
   overlayDirty = false;
@@ -5309,7 +5389,7 @@ void drawSmokeCutsceneFrame(int frame) {
   }
 
   uint16_t skin = farmerCharacter == 2 ? rgb565(133, 84, 61) : rgb565(230, 184, 143);
-  uint16_t shirt = rgb565(39, 132, 71);
+  uint16_t shirt = farmerShirtColor(farmerCharacter);
   uint16_t pants = rgb565(22, 23, 26);
   int cx = 226;
   int footY = 164;
@@ -5340,7 +5420,7 @@ void drawSmokeCutsceneFrame(int frame) {
 
 // Scaled copy of drawFarmerHeadLarge for the intro close-up (scale 1 = normal).
 void drawFarmerHeadScaled(int cx, int cy, uint8_t character, float s) {
-  if (character >= 10 && character <= 14) { drawNewGrowerHead(cx, cy, character, s); return; }
+  if (character >= 10 && character <= 15) { drawNewGrowerHead(cx, cy, character, s); return; }
 #define SP(v) ((int)((v) * (s)))
   uint16_t hair = character == 3 ? rgb565(210, 176, 104) : rgb565(35, 27, 26);
   uint16_t skin = character == 2 ? rgb565(133, 84, 61)
@@ -5543,14 +5623,14 @@ void drawFarmerHeadScaled(int cx, int cy, uint8_t character, float s) {
 
 void drawGownUpCutsceneFrame(int frame) {
   bool bearded = farmerCharacter == 0 || farmerCharacter == 2 || farmerCharacter == 5 ||
-                  farmerCharacter == 6 || farmerCharacter == 9;
+                  farmerCharacter == 6 || farmerCharacter == 9 || farmerCharacter == 15;
   // Only the opening frame gets text; the rest of the tour speaks for itself.
   const char *captions[] = {
     "New hire!", "", "", "", "", "", "", ""
   };
   game.fillRect(0, HEADER_H, SCREEN_W, NAV_Y - HEADER_H, BG);
   game.fillRect(0, NAV_Y, SCREEN_W, SCREEN_H - NAV_Y, BG);  // clear caption strip
-  uint16_t shirt = rgb565(39, 132, 71);
+  uint16_t shirt = farmerShirtColor(farmerCharacter);
   uint16_t pants = rgb565(22, 23, 26);
 
   int cx, footY, cy;
@@ -5799,7 +5879,7 @@ void drawHashWashFrame(int frame) {
 
   // The grower on a step stool beside the barrel; rear hand on the rim,
   // front arm bent up to the shaft with a real gripping hand.
-  const uint16_t shirt = rgb565(39, 132, 71);
+  const uint16_t shirt = farmerShirtColor(farmerCharacter);
   int cx = 80, footY = 190;
   game.fillRoundRect(cx - 17, footY - 12, 36, 12, 3, wood);
   game.fillRoundRect(cx - 14, footY - 9, 30, 6, 2, woodLight);
@@ -5889,7 +5969,7 @@ void drawBud(int bx, int by, float s) {
 // does the cutting / trimming / washing in the cutscenes instead of a
 // disembodied hand. The arm bends at an elbow and ends in a gripping hand.
 void drawGrowerWorker(int cx, int footY, int handX, int handY) {
-  uint16_t shirt = rgb565(39, 132, 71);
+  uint16_t shirt = farmerShirtColor(farmerCharacter);
   uint16_t pants = rgb565(22, 23, 26);
   const int torsoW = 28, torsoH = 34;
   game.fillRect(cx - 9, footY - 16, 6, 16, pants);
@@ -6095,7 +6175,7 @@ void drawFlowerTrimFrame(int frame) {
   // rear arm resting on the bench edge, front arm bent to the cut.
   const int bodyCx = min(286, cutX + 26);
   drawGrowerWorker(bodyCx, 170, cutX, 146);
-  const uint16_t shirt = rgb565(39, 132, 71);
+  const uint16_t shirt = farmerShirtColor(farmerCharacter);
   game.drawLine(bodyCx + 8, 130, bodyCx + 20, 148, shirt);
   game.drawLine(bodyCx + 9, 131, bodyCx + 21, 148, shirt);
   game.fillCircle(bodyCx + 21, 149, 2,
@@ -6396,7 +6476,7 @@ void chooseFarmerCharacter(uint8_t character) {
   bool firstTimeSetup = !farmerCharacterChosen && !selectingFarmerFromOptions;
   const char *oldCharacterName = farmerCharacterName(farmerCharacter);
   bool growerNameIsDefault = strcmp(growerName, oldCharacterName) == 0;
-  farmerCharacter = min((int)character, 14);
+  farmerCharacter = min((int)character, 15);
   farmerCharacterChosen = true;
   if (growerNameIsDefault || !growerName[0]) {
     strlcpy(growerName, farmerCharacterName(farmerCharacter), sizeof(growerName));
@@ -6444,12 +6524,12 @@ void handleTouch(int x, int y) {
       return;
     }
     if (y >= 88 && y < 138 && x < 54) {
-      characterSelectIndex = (characterSelectIndex + 14) % 15;  // wrap: 15 growers
+      characterSelectIndex = (characterSelectIndex + 15) % 16;  // wrap: 16 growers
       render();
       return;
     }
     if (y >= 88 && y < 138 && x >= 266) {
-      characterSelectIndex = (characterSelectIndex + 1) % 15;
+      characterSelectIndex = (characterSelectIndex + 1) % 16;
       render();
       return;
     }
