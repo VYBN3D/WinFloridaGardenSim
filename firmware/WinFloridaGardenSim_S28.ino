@@ -7109,7 +7109,7 @@ void drawInternalPestManHero(int cx, int footY, int scale, uint8_t pose) {
   }
 
   // Face and signature salt-and-pepper hair stay unobstructed and recognizable.
-  drawFarmerHeadScaled(cx, footY - 83*s, 15, 1.18f*s);
+  drawFarmerHeadScaled(cx, footY - 73*s, 15, 1.18f*s);
 }
 
 void drawInternalPestManCaption(const char *line1, const char *line2 = "") {
@@ -7136,6 +7136,17 @@ void drawInternalPestManCloseup(bool angry) {
   drawFarmerHeadScaled(160, angry ? 121 : 126, 15, 3.0f);
   game.drawFastHLine(22, 54, 42, rgb565(109, 201, 108));
   game.drawFastHLine(256, 54, 42, rgb565(109, 201, 108));
+}
+
+void waitForInternalPestManContinue() {
+  // Keep the caption visible and wait for a fresh tap before advancing.
+  game.fillRect(0, 228, SCREEN_W, 12, rgb565(5, 18, 16));
+  game.setTextColor(GOLD, rgb565(5, 18, 16));
+  game.drawCentreString("TAP TO CONTINUE", 160, 228, 1);
+  presentFrame();
+  while (touchscreen.tirqTouched() && touchscreen.touched()) pumpDelay(12);
+  while (!(touchscreen.tirqTouched() && touchscreen.touched())) pumpDelay(12);
+  while (touchscreen.tirqTouched() && touchscreen.touched()) pumpDelay(12);
 }
 
 void animateInternalPestMan() {
@@ -7178,13 +7189,13 @@ void animateInternalPestMan() {
   game.fillTriangle(10, 174, 82, 174, 48, 112, rgb565(37, 109, 62));
   drawInternalPestManCaption("HAVE NO FEAR,", "INTERNAL PEST MAN IS HERE!");
   presentFrame();
-  pumpDelay(2300);
+  waitForInternalPestManContinue();
 
   // 2: face close-up and the fake calm-down order.
   drawInternalPestManCloseup(false);
   drawInternalPestManCaption("IPM! EVERYBODY STAY CALM!");
   presentFrame();
-  pumpDelay(1800);
+  waitForInternalPestManContinue();
 
   // 3: rapid pest insert shot, then whip back to the hero.
   drawInternalPestManBackdrop(false);
@@ -7194,7 +7205,7 @@ void animateInternalPestMan() {
   game.drawCentreString("BUGS!", 160, 54, 4);
   drawInternalPestManCaption("...ACTUALLY, NOBODY", "STAY CALM. WE GOT BUGS!");
   presentFrame();
-  pumpDelay(1800);
+  waitForInternalPestManContinue();
 
   // 4: inspection, with a dramatic finger point at the freeloaders.
   drawInternalPestManBackdrop(false);
@@ -7204,13 +7215,13 @@ void animateInternalPestMan() {
   game.drawFastHLine(31, 93, 44, bright);
   drawInternalPestManCaption("YOU THOUGHT YOU COULD", "MOVE IN HERE RENT-FREE?");
   presentFrame();
-  pumpDelay(2600);
+  waitForInternalPestManContinue();
 
   // 5: extreme close-up and punchline.
   drawInternalPestManCloseup(true);
   drawInternalPestManCaption("NOT ON MY WATCH!");
   presentFrame();
-  pumpDelay(1800);
+  waitForInternalPestManContinue();
 
   // 6: sprayer reveal, framed like an absurdly expensive superhero gadget.
   drawInternalPestManBackdrop(false);
@@ -7225,7 +7236,7 @@ void animateInternalPestMan() {
   game.drawCentreString("IPM-X", 213, 111, 2);
   drawInternalPestManCaption("THIS IS AN", "EVICTION NOTICE!");
   presentFrame();
-  pumpDelay(2600);
+  waitForInternalPestManContinue();
 
   // 7: fast spray montage. Pests are progressively wiped away by green bursts.
   startSong(&pestAlarm);
@@ -7264,7 +7275,7 @@ void animateInternalPestMan() {
   drawInternalPestManCaption("YOU HAVE THE RIGHT TO REMAIN...", "PEST-FREE!");
   presentFrame();
   startSong(&harvestFanfare);
-  pumpDelay(2600);
+  waitForInternalPestManContinue();
 
   // 9: full-screen title splash, then a final Matt close-up.
   drawInternalPestManBackdrop(true);
@@ -7274,11 +7285,11 @@ void animateInternalPestMan() {
   game.drawCentreString("INTERNAL PEST MAN", 160, 47, 2);
   drawInternalPestManCaption("ANOTHER DAY. ANOTHER", "PEST PROBLEM HANDLED.");
   presentFrame();
-  pumpDelay(1800);
+  waitForInternalPestManContinue();
   drawInternalPestManCloseup(false);
   drawInternalPestManCaption("YOU'RE WELCOME, DUDE.");
   presentFrame();
-  pumpDelay(1700);
+  waitForInternalPestManContinue();
 
   page = returnPage;
   render();
