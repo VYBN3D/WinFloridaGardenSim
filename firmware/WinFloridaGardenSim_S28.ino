@@ -1880,14 +1880,21 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
     const uint16_t pepperLight = rgb565(126, 125, 121);
     // Keep the lower face tapered and slightly longer, not widened into a round jaw.
     game.fillRoundRect(cx + GP(-10), cy + GP(-2), GP(20), GP(14), GP(6), skin);
-    // Very short buzz: charcoal base with irregular gray and dark pepper flecks.
-    game.fillRoundRect(cx + GP(-13), cy + GP(-15), GP(26), GP(7), GP(3), hair);
-    const int8_t speckleX[] = {-11,-8,-5,-2,1,4,7,10,-9,-4,2,6,11,-6,0,8};
-    const int8_t speckleY[] = {-13,-12,-14,-11,-13,-12,-14,-12,-10,-10,-10,-10,-10,-12,-14,-12};
-    for (uint8_t i = 0; i < sizeof(speckleX); ++i) {
-      uint16_t fleck = (i % 3 == 0) ? pepperLight : pepperDark;
-      game.drawPixel(cx + GP(speckleX[i]), cy + GP(speckleY[i]), fleck);
+    // Match Sergio's close buzz silhouette: a tight rounded crown with a
+    // thin crescent above the forehead and subtle sideburn hints.
+    const uint16_t darkGrayHair = rgb565(48, 49, 51);
+    const uint16_t grayHair = rgb565(112, 113, 111);
+    game.fillCircle(cx, cy + GP(-2), GP(11), darkGrayHair);
+    game.fillRoundRect(cx + GP(-10), cy + GP(-2), GP(20), GP(14), GP(6), skin);
+    for (int x = -8; x <= 8; x += 4) {
+      game.drawFastVLine(cx + GP(x), cy + GP(-12), GP(3), grayHair);
     }
+    game.fillRect(cx + GP(-10), cy + GP(-5), GP(2), GP(2), darkGrayHair);
+    game.fillRect(cx + GP(8), cy + GP(-5), GP(2), GP(2), darkGrayHair);
+    // A few darker flecks keep the gray from reading as a solid flat color.
+    game.drawPixel(cx + GP(-4), cy + GP(-13), pepperDark);
+    game.drawPixel(cx + GP(3), cy + GP(-14), pepperDark);
+    game.drawPixel(cx + GP(7), cy + GP(-11), pepperDark);
     // A restrained, broken salt-and-pepper beard follows the cheeks and chin.
     for (int x = -7; x <= 7; x += 2) {
       game.drawPixel(cx + GP(x), cy + GP(8), (x % 4 == 0) ? pepperLight : stubble);
