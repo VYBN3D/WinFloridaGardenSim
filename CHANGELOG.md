@@ -5,6 +5,17 @@ Each tagged version publishes `.bin` files + `version.txt` on the
 [Releases page](https://github.com/VYBN3D/WinFloridaGardenSim/releases);
 boards update over the air via **Options → CHECK UPDATES → INSTALL**.
 
+## v48 — Internal Pest Man hidden superhero cutscene
+- Added the `IPMATT` cheat-code Easter egg with an approximately 18-second,
+  rapid-cut cinematic sequence: door kick, superhero reveal, pest inspection,
+  sprayer montage, pest-free victory and Matt's final punchline
+- Designed a dedicated Internal Pest Man costume with a detailed green-and-
+  white suit, oversized leaf crest, cape, gloves, boots and treatment utility
+  belt; Matt's recognizable face and hairstyle remain visible
+- Kept the normal Matt grower and separate Tyvek-suited IPM visitor designs
+  untouched; the Easter egg uses existing synthesized music cues and adds no
+  new audio files, preserving ESP32 flash and memory headroom
+
 ## v43 — Five new growers, unified firmware/WebPort source
 - Added Bruce, Felix, Sammie, Bradley, and Ashley to the original S3 and S28 firmware character system
 - Expanded character selection and persistent save validation from 10 to 15 growers

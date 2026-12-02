@@ -295,6 +295,7 @@ const uint8_t DRY_TICKS_LIMIT = 20;
 uint8_t dryStreakTicks = 0;         // consecutive ticks the plant has been <20% water
 bool plantDeathAnimationRequested = false;
 bool pestAnimationRequested = false;
+bool internalPestManRequested = false;
 
 const char DEVICE_BRAND[] = "Win Florida";
 const uint16_t NEARBY_MAGIC = 0xC47A;
@@ -403,6 +404,7 @@ void animatePlantDeath();
 void showDefoliatePrompt();
 uint8_t currentDefoliateWindow();
 void animatePestInvasion();
+void animateInternalPestMan();
 void drawNearbyKeyboardRow(const char *keys, int count, int startX, int y);
 void drawGardenActions();
 void waitForCutsceneContinue();
@@ -3885,6 +3887,9 @@ static void applyCheatCode() {
       strlcpy(cheatFeedback, "no open defoliation", sizeof(cheatFeedback));
       return;
     }
+  } else if (!strcmp(code, "IPMATT")) {
+    internalPestManRequested = true;
+    strlcpy(cheatFeedback, "INTERNAL PEST MAN!", sizeof(cheatFeedback));
   } else {
     strlcpy(cheatFeedback, "unknown code", sizeof(cheatFeedback));
     return;
@@ -6959,6 +6964,323 @@ void drawPestPanelText(uint8_t type, bool showContinue) {
                           160, PEST_PANEL_Y + 62, 1);
 }
 
+
+// ---------------------------------------------------------------------------
+// Hidden IPMATT Easter egg: INTERNAL PEST MAN.
+// Dedicated superhero silhouette and costume. This deliberately does not
+// reuse the Tyvek visitor renderer or alter either normal Matt appearance.
+// All sound is synthesized from existing compact chiptune cues; no new audio
+// files are added, keeping the firmware and WebPort builds in sync.
+// ---------------------------------------------------------------------------
+void drawInternalPestManBackdrop(bool hallway) {
+  game.fillScreen(rgb565(10, 22, 22));
+  game.fillRect(0, 0, SCREEN_W, HEADER_H, rgb565(8, 31, 28));
+  game.drawFastHLine(0, HEADER_H - 1, SCREEN_W, rgb565(69, 126, 83));
+  for (int y = HEADER_H; y < 204; ++y) {
+    float t = (float)(y - HEADER_H) / 180.0f;
+    uint8_t g = hallway ? (uint8_t)(27 + t * 28) : (uint8_t)(18 + t * 36);
+    game.fillRect(0, y, SCREEN_W, 1,
+      hallway ? rgb565(13 + (uint8_t)(t * 8), g, 31 + (uint8_t)(t * 9))
+              : rgb565(5 + (uint8_t)(t * 8), g, 24 + (uint8_t)(t * 10)));
+  }
+  game.fillRect(0, 190, SCREEN_W, 14, rgb565(29, 48, 37));
+  game.drawFastHLine(0, 190, SCREEN_W, rgb565(87, 111, 65));
+  if (hallway) {
+    for (int i = 0; i < 5; ++i) {
+      int x = 18 + i * 58;
+      game.fillRoundRect(x, 42, 48, 124, 4, rgb565(29, 54, 52));
+      game.drawRoundRect(x, 42, 48, 124, 4, rgb565(70, 103, 91));
+      game.drawFastVLine(x + 24, 48, 112, rgb565(43, 72, 67));
+      game.fillCircle(x + 39, 106, 2, GOLD);
+    }
+    game.fillRect(230, 39, 74, 151, rgb565(7, 34, 24));
+    game.drawLine(226, 35, 308, 35, rgb565(105, 130, 104));
+    game.drawLine(308, 35, 308, 192, rgb565(105, 130, 104));
+    game.drawLine(308, 192, 226, 192, rgb565(105, 130, 104));
+    game.drawLine(226, 192, 226, 35, rgb565(105, 130, 104));
+    game.fillRect(237, 45, 60, 139, rgb565(42, 83, 49));
+    game.fillCircle(286, 117, 3, GOLD);
+  } else {
+    game.drawFastHLine(0, 64, SCREEN_W, rgb565(27, 62, 50));
+    game.drawFastHLine(0, 116, SCREEN_W, rgb565(27, 62, 50));
+    for (int i = 0; i < 3; ++i) {
+      int lx = 37 + i * 104;
+      game.fillRoundRect(lx, 31, 42, 5, 2, rgb565(66, 81, 80));
+      game.drawFastHLine(lx + 4, 38, 34, GOLD);
+      game.drawFastHLine(lx + 8, 40, 26, rgb565(185, 171, 102));
+    }
+    bool wasActive = plantActive;
+    uint8_t wasGrowth = growth;
+    plantActive = true;
+    growth = 84;
+    drawMiniRoomPlant(42, 190, 0.72f);
+    drawMiniRoomPlant(105, 190, 0.82f);
+    drawMiniRoomPlant(215, 190, 0.82f);
+    drawMiniRoomPlant(278, 190, 0.72f);
+    plantActive = wasActive;
+    growth = wasGrowth;
+  }
+}
+
+void drawInternalPestManHero(int cx, int footY, int scale, uint8_t pose) {
+  const uint16_t suit = rgb565(226, 239, 219);
+  const uint16_t suitShade = rgb565(151, 190, 151);
+  const uint16_t deepGreen = rgb565(16, 79, 48);
+  const uint16_t leafGreen = rgb565(65, 183, 83);
+  const uint16_t bright = rgb565(137, 225, 107);
+  const uint16_t cape = rgb565(22, 119, 66);
+  const uint16_t outline = rgb565(7, 43, 31);
+  const int s = max(1, scale);
+  const int bodyTop = footY - 69 * s;
+  // Broad, unmistakable superhero cape, with a scalloped lower edge and folds.
+  game.fillTriangle(cx - 13*s, bodyTop + 8*s, cx + 13*s, bodyTop + 8*s,
+                    cx + 30*s, footY - 8*s, cape);
+  game.fillTriangle(cx - 13*s, bodyTop + 8*s, cx - 28*s, footY - 10*s,
+                    cx + 1*s, footY - 17*s, deepGreen);
+  game.drawLine(cx - 13*s, bodyTop + 9*s, cx - 28*s, footY - 10*s, bright);
+  game.drawLine(cx + 13*s, bodyTop + 9*s, cx + 30*s, footY - 8*s, bright);
+  game.drawLine(cx - 17*s, footY - 22*s, cx - 4*s, footY - 16*s, rgb565(40, 148, 79));
+  game.drawLine(cx + 8*s, footY - 19*s, cx + 23*s, footY - 13*s, rgb565(40, 148, 79));
+
+  // Boots and fitted legs: green panels, knee guards, bright soles.
+  game.fillRoundRect(cx - 13*s, footY - 34*s, 10*s, 29*s, 3*s, deepGreen);
+  game.fillRoundRect(cx + 3*s, footY - 34*s, 10*s, 29*s, 3*s, deepGreen);
+  game.fillRoundRect(cx - 15*s, footY - 9*s, 14*s, 9*s, 3*s, leafGreen);
+  game.fillRoundRect(cx + 1*s, footY - 9*s, 14*s, 9*s, 3*s, leafGreen);
+  game.drawFastHLine(cx - 14*s, footY - 2*s, 12*s, bright);
+  game.drawFastHLine(cx + 2*s, footY - 2*s, 12*s, bright);
+  game.drawLine(cx - 12*s, footY - 31*s, cx - 5*s, footY - 31*s, suitShade);
+  game.drawLine(cx + 4*s, footY - 31*s, cx + 11*s, footY - 31*s, suitShade);
+  game.fillRoundRect(cx - 14*s, footY - 39*s, 12*s, 8*s, 3*s, leafGreen);
+  game.fillRoundRect(cx + 2*s, footY - 39*s, 12*s, 8*s, 3*s, leafGreen);
+
+  // Tailored torso with shoulder armor, piping and a large leaf crest.
+  game.fillRoundRect(cx - 21*s, bodyTop + 3*s, 42*s, 46*s, 8*s, outline);
+  game.fillRoundRect(cx - 19*s, bodyTop + 2*s, 38*s, 44*s, 7*s, suit);
+  game.fillRoundRect(cx - 19*s, bodyTop + 2*s, 8*s, 43*s, 4*s, leafGreen);
+  game.fillRoundRect(cx + 11*s, bodyTop + 2*s, 8*s, 43*s, 4*s, deepGreen);
+  game.drawFastVLine(cx - 6*s, bodyTop + 8*s, 32*s, suitShade);
+  game.drawFastVLine(cx + 7*s, bodyTop + 8*s, 32*s, suitShade);
+  game.fillRoundRect(cx - 23*s, bodyTop + 4*s, 10*s, 13*s, 4*s, leafGreen);
+  game.fillRoundRect(cx + 13*s, bodyTop + 4*s, 10*s, 13*s, 4*s, deepGreen);
+  game.drawRoundRect(cx - 23*s, bodyTop + 4*s, 10*s, 13*s, 4*s, bright);
+  game.drawRoundRect(cx + 13*s, bodyTop + 4*s, 10*s, 13*s, 4*s, bright);
+  game.fillRoundRect(cx - 13*s, bodyTop + 8*s, 26*s, 25*s, 5*s, rgb565(249, 250, 230));
+  drawLeafLogo(cx - 12*s, bodyTop + 9*s, s, deepGreen);
+  game.drawRoundRect(cx - 14*s, bodyTop + 7*s, 28*s, 27*s, 5*s, bright);
+
+  // Utility belt with tiny color-coded treatment canisters and a leaf buckle.
+  game.fillRect(cx - 19*s, footY - 25*s, 38*s, 7*s, rgb565(43, 52, 43));
+  game.drawFastHLine(cx - 18*s, footY - 25*s, 36*s, rgb565(188, 204, 160));
+  game.fillRoundRect(cx - 7*s, footY - 27*s, 14*s, 11*s, 3*s, GOLD);
+  game.drawRoundRect(cx - 7*s, footY - 27*s, 14*s, 11*s, 3*s, rgb565(104, 80, 34));
+  game.fillCircle(cx, footY - 22*s, 3*s, leafGreen);
+  game.fillRoundRect(cx - 24*s, footY - 27*s, 5*s, 12*s, 2*s, rgb565(69, 161, 201));
+  game.fillRect(cx - 23*s, footY - 30*s, 3*s, 4*s, rgb565(193, 218, 226));
+  game.fillRoundRect(cx + 19*s, footY - 27*s, 5*s, 12*s, 2*s, rgb565(201, 87, 62));
+  game.fillRect(cx + 20*s, footY - 30*s, 3*s, 4*s, rgb565(241, 211, 151));
+
+  // Arms are posed separately to keep the silhouette readable at small scale.
+  if (pose == 1) {
+    game.drawLine(cx - 18*s, bodyTop + 12*s, cx - 31*s, bodyTop - 2*s, suit);
+    game.drawLine(cx - 31*s, bodyTop - 2*s, cx - 37*s, bodyTop - 9*s, leafGreen);
+    game.drawLine(cx + 18*s, bodyTop + 12*s, cx + 29*s, bodyTop + 25*s, suit);
+    game.fillCircle(cx - 38*s, bodyTop - 10*s, 7*s, leafGreen);
+    game.fillCircle(cx + 30*s, bodyTop + 27*s, 7*s, leafGreen);
+  } else if (pose == 2) {
+    game.drawLine(cx - 18*s, bodyTop + 13*s, cx - 34*s, bodyTop + 27*s, suit);
+    game.drawLine(cx + 18*s, bodyTop + 13*s, cx + 34*s, bodyTop + 27*s, suit);
+    game.fillCircle(cx - 35*s, bodyTop + 28*s, 7*s, leafGreen);
+    game.fillCircle(cx + 35*s, bodyTop + 28*s, 7*s, leafGreen);
+  } else {
+    game.drawLine(cx - 18*s, bodyTop + 12*s, cx - 29*s, bodyTop + 27*s, suit);
+    game.drawLine(cx + 18*s, bodyTop + 12*s, cx + 29*s, bodyTop + 27*s, suit);
+    game.fillCircle(cx - 30*s, bodyTop + 29*s, 7*s, leafGreen);
+    game.fillCircle(cx + 30*s, bodyTop + 29*s, 7*s, leafGreen);
+  }
+  game.drawRoundRect(cx - 30*s, bodyTop + 25*s, 13*s, 9*s, 4*s, bright);
+  game.drawRoundRect(cx + 24*s, bodyTop + 25*s, 13*s, 9*s, 4*s, bright);
+
+  // Matt's actual face and salt-and-pepper hair remain visible: no hood,
+  // hairnet, beard net, mask, respirator or workwear of any kind.
+  drawFarmerHeadScaled(cx, footY - 83*s, 15, 1.18f * s);
+  game.fillRoundRect(cx - 8*s, bodyTop - 5*s, 16*s, 5*s, 2*s, deepGreen);
+  game.drawFastHLine(cx - 6*s, bodyTop - 4*s, 12*s, bright);
+}
+
+void drawInternalPestManCaption(const char *line1, const char *line2 = "") {
+  game.fillRect(0, 204, SCREEN_W, SCREEN_H - 204, rgb565(5, 18, 16));
+  game.drawFastHLine(0, 204, SCREEN_W, rgb565(87, 177, 94));
+  game.setTextColor(rgb565(237, 246, 220), rgb565(5, 18, 16));
+  if (line2[0]) {
+    game.drawCentreString(line1, 160, 207, 1);
+    game.drawCentreString(line2, 160, 220, 1);
+  } else {
+    game.drawCentreString(line1, 160, 213, 1);
+  }
+}
+
+void drawInternalPestManCloseup(bool angry) {
+  game.fillScreen(rgb565(8, 23, 24));
+  for (int y = HEADER_H; y < 204; ++y) {
+    uint8_t v = 20 + (uint8_t)((y - HEADER_H) / 7);
+    game.fillRect(0, y, SCREEN_W, 1, rgb565(5, v + 20, v + 15));
+  }
+  game.fillCircle(160, 117, 79, rgb565(17, 79, 53));
+  game.drawCircle(160, 117, 79, rgb565(83, 190, 96));
+  game.drawCircle(160, 117, 74, rgb565(37, 127, 72));
+  drawFarmerHeadScaled(160, angry ? 121 : 126, 15, 3.0f);
+  game.drawFastHLine(22, 54, 42, rgb565(109, 201, 108));
+  game.drawFastHLine(256, 54, 42, rgb565(109, 201, 108));
+}
+
+void animateInternalPestMan() {
+  internalPestManRequested = false;
+  const Page returnPage = page;
+  const uint16_t deepGreen = rgb565(16, 79, 48);
+  const uint16_t leafGreen = rgb565(65, 183, 83);
+  const uint16_t bright = rgb565(137, 225, 107);
+  const uint16_t suitShade = rgb565(151, 190, 151);
+  startSong(&harvestFanfare);
+
+  // 0: door impact and kick, with an exaggerated boot close-up.
+  drawInternalPestManBackdrop(true);
+  game.fillRoundRect(218, 45, 83, 144, 3, rgb565(88, 62, 40));
+  game.drawRoundRect(218, 45, 83, 144, 3, rgb565(190, 153, 101));
+  game.fillRect(225, 53, 69, 126, rgb565(110, 79, 49));
+  game.fillRoundRect(278, 108, 7, 13, 3, GOLD);
+  game.fillRoundRect(112, 119, 28, 45, 8, deepGreen);
+  game.fillRoundRect(108, 145, 67, 25, 10, leafGreen);
+  game.drawRoundRect(108, 145, 67, 25, 10, bright);
+  game.drawFastHLine(115, 163, 52, bright);
+  game.drawFastVLine(119, 126, 27, suitShade);
+  game.drawCentreString("K-THOOM!", 160, 67, 4);
+  drawInternalPestManCaption(" ");
+  presentFrame();
+  pumpDelay(650);
+  game.fillTriangle(218, 45, 292, 48, 240, 178, rgb565(10, 22, 22));
+  game.fillTriangle(218, 45, 240, 178, 205, 160, rgb565(10, 22, 22));
+  game.drawLine(216, 47, 241, 178, rgb565(171, 135, 83));
+  game.drawLine(292, 48, 241, 178, rgb565(171, 135, 83));
+  drawInternalPestManHero(174, 194, 1, 1);
+  game.drawCentreString("WHAM!", 160, 58, 4);
+  drawInternalPestManCaption(" ");
+  presentFrame();
+  pumpDelay(700);
+
+  // 1: reveal. Low camera angle, cape spread, leaf crest front and center.
+  drawInternalPestManBackdrop(true);
+  drawInternalPestManHero(174, 193, 1, 1);
+  game.fillTriangle(10, 174, 82, 174, 48, 112, rgb565(37, 109, 62));
+  drawInternalPestManCaption("HAVE NO FEAR,", "INTERNAL PEST MAN IS HERE!");
+  presentFrame();
+  pumpDelay(1850);
+
+  // 2: face close-up and the fake calm-down order.
+  drawInternalPestManCloseup(false);
+  drawInternalPestManCaption("IPM! EVERYBODY STAY CALM!");
+  presentFrame();
+  pumpDelay(1450);
+
+  // 3: rapid pest insert shot, then whip back to the hero.
+  drawInternalPestManBackdrop(false);
+  drawPestBug(158, 105, 0.3f, 1, pestType ? pestType : 1);
+  game.fillCircle(158, 105, 15, rgb565(68, 34, 29));
+  drawPestBug(158, 105, 0.3f, 2, pestType ? pestType : 1);
+  game.drawCentreString("BUGS!", 160, 54, 4);
+  drawInternalPestManCaption("...ACTUALLY, NOBODY", "STAY CALM. WE GOT BUGS!");
+  presentFrame();
+  pumpDelay(1450);
+
+  // 4: inspection, with a dramatic finger point at the freeloaders.
+  drawInternalPestManBackdrop(false);
+  drawInternalPestManHero(224, 193, 1, 0);
+  drawPestBug(73, 145, 0.8f, 2, pestType ? pestType : 1);
+  drawPestBug(95, 132, 1.4f, 3, pestType ? pestType : 1);
+  game.drawFastHLine(31, 93, 44, bright);
+  drawInternalPestManCaption("YOU THOUGHT YOU COULD", "MOVE IN HERE RENT-FREE?");
+  presentFrame();
+  pumpDelay(1750);
+
+  // 5: extreme close-up and punchline.
+  drawInternalPestManCloseup(true);
+  drawInternalPestManCaption("NOT ON MY WATCH!");
+  presentFrame();
+  pumpDelay(1450);
+
+  // 6: sprayer reveal, framed like an absurdly expensive superhero gadget.
+  drawInternalPestManBackdrop(false);
+  drawInternalPestManHero(108, 193, 1, 1);
+  game.fillRoundRect(174, 91, 91, 52, 11, deepGreen);
+  game.drawRoundRect(174, 91, 91, 52, 11, bright);
+  game.fillRoundRect(190, 101, 47, 31, 7, rgb565(224, 237, 207));
+  game.fillRoundRect(235, 108, 30, 15, 4, leafGreen);
+  game.fillRect(260, 112, 32, 7, rgb565(181, 198, 170));
+  game.fillCircle(291, 115, 5, rgb565(125, 204, 95));
+  game.drawFastVLine(201, 96, 42, suitShade);
+  game.drawCentreString("IPM-X", 213, 111, 2);
+  drawInternalPestManCaption("THIS IS AN", "EVICTION NOTICE!");
+  presentFrame();
+  pumpDelay(1750);
+
+  // 7: fast spray montage. Pests are progressively wiped away by green bursts.
+  startSong(&pestAlarm);
+  for (int shot = 0; shot < 4; ++shot) {
+    drawInternalPestManBackdrop(false);
+    drawInternalPestManHero(91 + (shot & 1) * 8, 193, 1, 1);
+    int nozzleX = 127 + (shot & 1) * 8;
+    int nozzleY = 132;
+    for (int ray = 0; ray < 5; ++ray) {
+      int endX = 177 + ray * 18;
+      int endY = 89 + ((ray + shot) % 3) * 22;
+      game.drawLine(nozzleX, nozzleY, endX, endY, rgb565(107, 226, 100));
+      game.drawLine(nozzleX + 1, nozzleY + 1, endX, endY, rgb565(42, 150, 75));
+      if (shot < 3) drawPestBug(endX, endY, 0.6f + ray * 0.3f, shot + ray, 1 + (ray % 3));
+      else {
+        game.drawLine(endX - 5, endY - 5, endX + 5, endY + 5, bright);
+        game.drawLine(endX - 5, endY + 5, endX + 5, endY - 5, bright);
+      }
+    }
+    drawInternalPestManCaption("PACK YOUR LITTLE LEGS!");
+    presentFrame();
+    pumpDelay(560);
+  }
+
+  // 8: pest-free plant insert, then the final ridiculous victory pose.
+  drawInternalPestManBackdrop(false);
+  bool savedActive = plantActive;
+  uint8_t savedGrowth = growth;
+  plantActive = true;
+  growth = 100;
+  drawMiniRoomPlant(160, 190, 1.5f);
+  plantActive = savedActive;
+  growth = savedGrowth;
+  game.drawCircle(160, 108, 37, bright);
+  drawInternalPestManHero(238, 193, 1, 2);
+  drawInternalPestManCaption("YOU HAVE THE RIGHT TO REMAIN...", "PEST-FREE!");
+  presentFrame();
+  startSong(&harvestFanfare);
+  pumpDelay(2200);
+
+  // 9: full-screen title splash, then a final Matt close-up.
+  drawInternalPestManBackdrop(true);
+  drawInternalPestManHero(160, 193, 1, 2);
+  game.drawRoundRect(24, 39, 272, 28, 6, rgb565(89, 184, 89));
+  game.setTextColor(rgb565(227, 245, 211), rgb565(10, 22, 22));
+  game.drawCentreString("INTERNAL PEST MAN", 160, 47, 2);
+  drawInternalPestManCaption("ANOTHER DAY. ANOTHER", "PEST PROBLEM HANDLED.");
+  presentFrame();
+  pumpDelay(1450);
+  drawInternalPestManCloseup(false);
+  drawInternalPestManCaption("YOU'RE WELCOME, DUDE.");
+  presentFrame();
+  pumpDelay(1350);
+
+  page = returnPage;
+  render();
+}
+
+
 void animatePestInvasion() {
   pestAnimationRequested = false;
   uint8_t type = pestType ? pestType : 1;
@@ -7658,6 +7980,9 @@ void loop() {
   }
   if (pestAnimationRequested && plantActive && page != PLANTING && page != CHARACTER_SELECT) {
     animatePestInvasion();
+  }
+  if (internalPestManRequested) {
+    animateInternalPestMan();
   }
   if (defoliatePromptPending != 255 && gameMinutes >= defoliateReadyAt &&
       (page == GARDEN || page == PLANT_VIEW)) {
