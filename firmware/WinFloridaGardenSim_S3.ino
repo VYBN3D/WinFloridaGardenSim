@@ -7063,89 +7063,93 @@ void drawInternalPestManBackdrop(bool hallway) {
 }
 
 void drawInternalPestManHero(int cx, int footY, int scale, uint8_t pose) {
-  const uint16_t suit = rgb565(226, 239, 219);
-  const uint16_t suitShade = rgb565(151, 190, 151);
-  const uint16_t deepGreen = rgb565(16, 79, 48);
-  const uint16_t leafGreen = rgb565(65, 183, 83);
-  const uint16_t bright = rgb565(137, 225, 107);
-  const uint16_t cape = rgb565(22, 119, 66);
-  const uint16_t outline = rgb565(7, 43, 31);
+  // Matt is still Matt: original green grower shirt and proportions, with
+  // superhero identity supplied by a flowing cape, crest and proper gloves.
   const int s = max(1, scale);
-  const int bodyTop = footY - 69 * s;
-  // Broad, unmistakable superhero cape, with a scalloped lower edge and folds.
-  game.fillTriangle(cx - 13*s, bodyTop + 8*s, cx + 13*s, bodyTop + 8*s,
-                    cx + 30*s, footY - 8*s, cape);
-  game.fillTriangle(cx - 13*s, bodyTop + 8*s, cx - 28*s, footY - 10*s,
-                    cx + 1*s, footY - 17*s, deepGreen);
-  game.drawLine(cx - 13*s, bodyTop + 9*s, cx - 28*s, footY - 10*s, bright);
-  game.drawLine(cx + 13*s, bodyTop + 9*s, cx + 30*s, footY - 8*s, bright);
-  game.drawLine(cx - 17*s, footY - 22*s, cx - 4*s, footY - 16*s, rgb565(40, 148, 79));
-  game.drawLine(cx + 8*s, footY - 19*s, cx + 23*s, footY - 13*s, rgb565(40, 148, 79));
+  const int torsoTop = footY - 59*s;
+  const uint16_t shirt = farmerShirtColor(15);
+  const uint16_t shirtHi = rgb565(76, 174, 94);
+  const uint16_t cape = rgb565(15, 79, 45);
+  const uint16_t capeFold = rgb565(43, 131, 70);
+  const uint16_t pants = rgb565(22, 23, 26);
+  const uint16_t skin = rgb565(230, 184, 143);
+  const uint16_t glove = rgb565(29, 111, 58);
+  const uint16_t gloveHi = rgb565(83, 177, 94);
 
-  // Boots and fitted legs: green panels, knee guards, bright soles.
-  game.fillRoundRect(cx - 13*s, footY - 34*s, 10*s, 29*s, 3*s, deepGreen);
-  game.fillRoundRect(cx + 3*s, footY - 34*s, 10*s, 29*s, 3*s, deepGreen);
-  game.fillRoundRect(cx - 15*s, footY - 9*s, 14*s, 9*s, 3*s, leafGreen);
-  game.fillRoundRect(cx + 1*s, footY - 9*s, 14*s, 9*s, 3*s, leafGreen);
-  game.drawFastHLine(cx - 14*s, footY - 2*s, 12*s, bright);
-  game.drawFastHLine(cx + 2*s, footY - 2*s, 12*s, bright);
-  game.drawLine(cx - 12*s, footY - 31*s, cx - 5*s, footY - 31*s, suitShade);
-  game.drawLine(cx + 4*s, footY - 31*s, cx + 11*s, footY - 31*s, suitShade);
-  game.fillRoundRect(cx - 14*s, footY - 39*s, 12*s, 8*s, 3*s, leafGreen);
-  game.fillRoundRect(cx + 2*s, footY - 39*s, 12*s, 8*s, 3*s, leafGreen);
+  // One broad cape behind the body. No armor plates or floating shapes.
+  game.fillTriangle(cx - 11*s, torsoTop + 4*s,
+                    cx + 11*s, torsoTop + 4*s,
+                    cx + 27*s, footY - 2*s, cape);
+  game.fillTriangle(cx - 11*s, torsoTop + 4*s,
+                    cx - 25*s, footY - 2*s,
+                    cx + 1*s, footY - 9*s, cape);
+  game.drawLine(cx - 10*s, torsoTop + 9*s, cx - 18*s, footY - 11*s, capeFold);
+  game.drawLine(cx + 9*s, torsoTop + 9*s, cx + 19*s, footY - 9*s, capeFold);
 
-  // Tailored torso with shoulder armor, piping and a large leaf crest.
-  game.fillRoundRect(cx - 21*s, bodyTop + 3*s, 42*s, 46*s, 8*s, outline);
-  game.fillRoundRect(cx - 19*s, bodyTop + 2*s, 38*s, 44*s, 7*s, suit);
-  game.fillRoundRect(cx - 19*s, bodyTop + 2*s, 8*s, 43*s, 4*s, leafGreen);
-  game.fillRoundRect(cx + 11*s, bodyTop + 2*s, 8*s, 43*s, 4*s, deepGreen);
-  game.drawFastVLine(cx - 6*s, bodyTop + 8*s, 32*s, suitShade);
-  game.drawFastVLine(cx + 7*s, bodyTop + 8*s, 32*s, suitShade);
-  game.fillRoundRect(cx - 23*s, bodyTop + 4*s, 10*s, 13*s, 4*s, leafGreen);
-  game.fillRoundRect(cx + 13*s, bodyTop + 4*s, 10*s, 13*s, 4*s, deepGreen);
-  game.drawRoundRect(cx - 23*s, bodyTop + 4*s, 10*s, 13*s, 4*s, bright);
-  game.drawRoundRect(cx + 13*s, bodyTop + 4*s, 10*s, 13*s, 4*s, bright);
-  game.fillRoundRect(cx - 13*s, bodyTop + 8*s, 26*s, 25*s, 5*s, rgb565(249, 250, 230));
-  drawLeafLogo(cx - 12*s, bodyTop + 9*s, s, deepGreen);
-  game.drawRoundRect(cx - 14*s, bodyTop + 7*s, 28*s, 27*s, 5*s, bright);
+  // Original grower legs, shirt and short sleeves.
+  game.fillRect(cx - 9*s, footY - 18*s, 6*s, 18*s, pants);
+  game.fillRect(cx + 3*s, footY - 18*s, 6*s, 18*s, pants);
+  game.fillRoundRect(cx - 14*s, torsoTop, 28*s, 41*s, 6*s, shirt);
+  game.fillRoundRect(cx - 18*s, torsoTop + 5*s, 7*s, 25*s, 3*s, shirt);
+  game.fillRoundRect(cx + 11*s, torsoTop + 5*s, 7*s, 25*s, 3*s, shirt);
+  game.drawFastVLine(cx - 10*s, torsoTop + 8*s, 25*s, shirtHi);
+  drawLeafLogo(cx - 12*s, torsoTop + 5*s, s, rgb565(235, 246, 226));
 
-  // Utility belt with tiny color-coded treatment canisters and a leaf buckle.
-  game.fillRect(cx - 19*s, footY - 25*s, 38*s, 7*s, rgb565(43, 52, 43));
-  game.drawFastHLine(cx - 18*s, footY - 25*s, 36*s, rgb565(188, 204, 160));
-  game.fillRoundRect(cx - 7*s, footY - 27*s, 14*s, 11*s, 3*s, GOLD);
-  game.drawRoundRect(cx - 7*s, footY - 27*s, 14*s, 11*s, 3*s, rgb565(104, 80, 34));
-  game.fillCircle(cx, footY - 22*s, 3*s, leafGreen);
-  game.fillRoundRect(cx - 24*s, footY - 27*s, 5*s, 12*s, 2*s, rgb565(69, 161, 201));
-  game.fillRect(cx - 23*s, footY - 30*s, 3*s, 4*s, rgb565(193, 218, 226));
-  game.fillRoundRect(cx + 19*s, footY - 27*s, 5*s, 12*s, 2*s, rgb565(201, 87, 62));
-  game.fillRect(cx + 20*s, footY - 30*s, 3*s, 4*s, rgb565(241, 211, 151));
+  // A simple hero belt and compact IPM sprayer, kept close to the silhouette.
+  game.fillRect(cx - 14*s, footY - 24*s, 28*s, 4*s, rgb565(34, 49, 38));
+  game.drawFastHLine(cx - 13*s, footY - 24*s, 26*s, rgb565(143, 180, 126));
+  game.fillRoundRect(cx + 10*s, footY - 29*s, 5*s, 10*s, 2*s, rgb565(69, 159, 193));
+  game.fillRect(cx + 11*s, footY - 31*s, 3*s, 3*s, rgb565(203, 222, 226));
 
-  // Arms are posed separately to keep the silhouette readable at small scale.
-  if (pose == 1) {
-    game.drawLine(cx - 18*s, bodyTop + 12*s, cx - 31*s, bodyTop - 2*s, suit);
-    game.drawLine(cx - 31*s, bodyTop - 2*s, cx - 37*s, bodyTop - 9*s, leafGreen);
-    game.drawLine(cx + 18*s, bodyTop + 12*s, cx + 29*s, bodyTop + 25*s, suit);
-    game.fillCircle(cx - 38*s, bodyTop - 10*s, 7*s, leafGreen);
-    game.fillCircle(cx + 30*s, bodyTop + 27*s, 7*s, leafGreen);
-  } else if (pose == 2) {
-    game.drawLine(cx - 18*s, bodyTop + 13*s, cx - 34*s, bodyTop + 27*s, suit);
-    game.drawLine(cx + 18*s, bodyTop + 13*s, cx + 34*s, bodyTop + 27*s, suit);
-    game.fillCircle(cx - 35*s, bodyTop + 28*s, 7*s, leafGreen);
-    game.fillCircle(cx + 35*s, bodyTop + 28*s, 7*s, leafGreen);
-  } else {
-    game.drawLine(cx - 18*s, bodyTop + 12*s, cx - 29*s, bodyTop + 27*s, suit);
-    game.drawLine(cx + 18*s, bodyTop + 12*s, cx + 29*s, bodyTop + 27*s, suit);
-    game.fillCircle(cx - 30*s, bodyTop + 29*s, 7*s, leafGreen);
-    game.fillCircle(cx + 30*s, bodyTop + 29*s, 7*s, leafGreen);
+  // Connected arms: shirt sleeves, shaped forearms, wrist cuffs and hands.
+  // Each pose has a clear elbow/wrist path instead of a line ending in a dot.
+  int lx1, ly1, lx2, ly2, rx1, ry1, rx2, ry2;
+  if (pose == 1) { // one fist raised, other arm angled forward
+    lx1=cx-16*s; ly1=torsoTop+12*s; lx2=cx-25*s; ly2=torsoTop-3*s;
+    rx1=cx+16*s; ry1=torsoTop+12*s; rx2=cx+27*s; ry2=torsoTop+25*s;
+  } else if (pose == 2) { // both arms raised in a victory pose
+    lx1=cx-16*s; ly1=torsoTop+12*s; lx2=cx-26*s; ly2=torsoTop-5*s;
+    rx1=cx+16*s; ry1=torsoTop+12*s; rx2=cx+26*s; ry2=torsoTop-5*s;
+  } else { // spraying forward
+    lx1=cx-16*s; ly1=torsoTop+12*s; lx2=cx-27*s; ly2=torsoTop+24*s;
+    rx1=cx+16*s; ry1=torsoTop+12*s; rx2=cx+29*s; ry2=torsoTop+20*s;
   }
-  game.drawRoundRect(cx - 30*s, bodyTop + 25*s, 13*s, 9*s, 4*s, bright);
-  game.drawRoundRect(cx + 24*s, bodyTop + 25*s, 13*s, 9*s, 4*s, bright);
+  // Draw thick connected limb segments using parallel strokes. This keeps
+  // elbows and forearms angled naturally without round end-cap blobs.
+  auto limb = [&](int x0, int y0, int x1, int y1, int width, uint16_t color) {
+    float dx = (float)(x1 - x0), dy = (float)(y1 - y0);
+    float len = sqrtf(dx*dx + dy*dy);
+    if (len < 1.0f) return;
+    float nx = -dy / len, ny = dx / len;
+    for (int k = -(width/2); k <= width/2; ++k) {
+      int ox = (int)roundf(nx * k), oy = (int)roundf(ny * k);
+      game.drawLine(x0+ox, y0+oy, x1+ox, y1+oy, color);
+    }
+  };
+  // Upper arms are broad green sleeves that visibly join the shirt body.
+  limb(cx-13*s, torsoTop+11*s, lx1, ly1, 8*s, shirt);
+  limb(cx+13*s, torsoTop+11*s, rx1, ry1, 8*s, shirt);
+  // Rounded-looking tapered forearms follow each actual arm angle.
+  limb(lx1, ly1, lx2, ly2, 5*s, skin);
+  limb(rx1, ry1, rx2, ry2, 5*s, skin);
+  // Wrist cuffs bridge the skin forearms to the green gloves.
+  game.drawLine(lx2-2*s, ly2-1*s, lx2+2*s, ly2+3*s, glove);
+  game.drawLine(rx2-2*s, ry2-1*s, rx2+2*s, ry2+3*s, glove);
+  // Hands are small silhouettes with a thumb and finger strokes, not circles.
+  int lhandX=lx2-2*s, lhandY=ly2-4*s, rhandX=rx2+2*s, rhandY=ry2-4*s;
+  game.fillTriangle(lhandX-4*s,lhandY+2*s, lhandX+3*s,lhandY-2*s,
+                    lhandX+5*s,lhandY+5*s, glove);
+  game.fillTriangle(rhandX-3*s,rhandY-2*s, rhandX+4*s,rhandY+2*s,
+                    rhandX-4*s,rhandY+6*s, glove);
+  for (int f=0; f<3; ++f) {
+    game.drawLine(lhandX+(f-1)*2*s,lhandY+1*s,
+                  lhandX+(f-1)*3*s,lhandY-3*s, gloveHi);
+    game.drawLine(rhandX+(f-1)*2*s,rhandY+1*s,
+                  rhandX+(f-1)*3*s,rhandY-3*s, gloveHi);
+  }
 
-  // Matt's actual face and salt-and-pepper hair remain visible: no hood,
-  // hairnet, beard net, mask, respirator or workwear of any kind.
-  drawFarmerHeadScaled(cx, footY - 83*s, 15, 1.18f * s);
-  game.fillRoundRect(cx - 8*s, bodyTop - 5*s, 16*s, 5*s, 2*s, deepGreen);
-  game.drawFastHLine(cx - 6*s, bodyTop - 4*s, 12*s, bright);
+  // Face and signature salt-and-pepper hair stay unobstructed and recognizable.
+  drawFarmerHeadScaled(cx, footY - 83*s, 15, 1.18f*s);
 }
 
 void drawInternalPestManCaption(const char *line1, const char *line2 = "") {
@@ -7197,7 +7201,7 @@ void animateInternalPestMan() {
   game.drawCentreString("K-THOOM!", 160, 67, 4);
   drawInternalPestManCaption(" ");
   presentFrame();
-  pumpDelay(650);
+  pumpDelay(850);
   game.fillTriangle(218, 45, 292, 48, 240, 178, rgb565(10, 22, 22));
   game.fillTriangle(218, 45, 240, 178, 205, 160, rgb565(10, 22, 22));
   game.drawLine(216, 47, 241, 178, rgb565(171, 135, 83));
@@ -7206,7 +7210,7 @@ void animateInternalPestMan() {
   game.drawCentreString("WHAM!", 160, 58, 4);
   drawInternalPestManCaption(" ");
   presentFrame();
-  pumpDelay(700);
+  pumpDelay(850);
 
   // 1: reveal. Low camera angle, cape spread, leaf crest front and center.
   drawInternalPestManBackdrop(true);
@@ -7214,13 +7218,13 @@ void animateInternalPestMan() {
   game.fillTriangle(10, 174, 82, 174, 48, 112, rgb565(37, 109, 62));
   drawInternalPestManCaption("HAVE NO FEAR,", "INTERNAL PEST MAN IS HERE!");
   presentFrame();
-  pumpDelay(1850);
+  pumpDelay(2300);
 
   // 2: face close-up and the fake calm-down order.
   drawInternalPestManCloseup(false);
   drawInternalPestManCaption("IPM! EVERYBODY STAY CALM!");
   presentFrame();
-  pumpDelay(1450);
+  pumpDelay(1800);
 
   // 3: rapid pest insert shot, then whip back to the hero.
   drawInternalPestManBackdrop(false);
@@ -7230,7 +7234,7 @@ void animateInternalPestMan() {
   game.drawCentreString("BUGS!", 160, 54, 4);
   drawInternalPestManCaption("...ACTUALLY, NOBODY", "STAY CALM. WE GOT BUGS!");
   presentFrame();
-  pumpDelay(1450);
+  pumpDelay(1800);
 
   // 4: inspection, with a dramatic finger point at the freeloaders.
   drawInternalPestManBackdrop(false);
@@ -7240,13 +7244,13 @@ void animateInternalPestMan() {
   game.drawFastHLine(31, 93, 44, bright);
   drawInternalPestManCaption("YOU THOUGHT YOU COULD", "MOVE IN HERE RENT-FREE?");
   presentFrame();
-  pumpDelay(1750);
+  pumpDelay(2600);
 
   // 5: extreme close-up and punchline.
   drawInternalPestManCloseup(true);
   drawInternalPestManCaption("NOT ON MY WATCH!");
   presentFrame();
-  pumpDelay(1450);
+  pumpDelay(1800);
 
   // 6: sprayer reveal, framed like an absurdly expensive superhero gadget.
   drawInternalPestManBackdrop(false);
@@ -7261,7 +7265,7 @@ void animateInternalPestMan() {
   game.drawCentreString("IPM-X", 213, 111, 2);
   drawInternalPestManCaption("THIS IS AN", "EVICTION NOTICE!");
   presentFrame();
-  pumpDelay(1750);
+  pumpDelay(2600);
 
   // 7: fast spray montage. Pests are progressively wiped away by green bursts.
   startSong(&pestAlarm);
@@ -7283,7 +7287,7 @@ void animateInternalPestMan() {
     }
     drawInternalPestManCaption("PACK YOUR LITTLE LEGS!");
     presentFrame();
-    pumpDelay(560);
+    pumpDelay(750);
   }
 
   // 8: pest-free plant insert, then the final ridiculous victory pose.
@@ -7300,7 +7304,7 @@ void animateInternalPestMan() {
   drawInternalPestManCaption("YOU HAVE THE RIGHT TO REMAIN...", "PEST-FREE!");
   presentFrame();
   startSong(&harvestFanfare);
-  pumpDelay(2200);
+  pumpDelay(2600);
 
   // 9: full-screen title splash, then a final Matt close-up.
   drawInternalPestManBackdrop(true);
@@ -7310,11 +7314,11 @@ void animateInternalPestMan() {
   game.drawCentreString("INTERNAL PEST MAN", 160, 47, 2);
   drawInternalPestManCaption("ANOTHER DAY. ANOTHER", "PEST PROBLEM HANDLED.");
   presentFrame();
-  pumpDelay(1450);
+  pumpDelay(1800);
   drawInternalPestManCloseup(false);
   drawInternalPestManCaption("YOU'RE WELCOME, DUDE.");
   presentFrame();
-  pumpDelay(1350);
+  pumpDelay(1700);
 
   page = returnPage;
   render();
