@@ -1789,7 +1789,7 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
   if (character == 12) hair = rgb565(126, 57, 43);
   if (character == 13) hair = rgb565(91, 58, 35);
   if (character == 14) hair = rgb565(45, 29, 24);
-  if (character == 15) hair = rgb565(43, 34, 31); // dark buzz cut with subtle salt-and-pepper detail
+  if (character == 15) hair = rgb565(57, 57, 58); // close-cropped charcoal gray, salt-and-pepper buzz
 
   // Same compact head footprint as the original cast. Face is drawn over
   // the hair silhouette so the features read as a face at selector scale.
@@ -1881,31 +1881,32 @@ void drawNewGrowerHead(int cx, int cy, uint8_t character, float scale) {
     game.drawPixel(cx + GP(5), cy + GP(5), smile);
     game.drawFastVLine(cx + GP(-12), cy + GP(1), GP(15), rgb565(73, 47, 35));
     game.drawFastVLine(cx + GP(12), cy + GP(1), GP(15), rgb565(73, 47, 35));
-  } else if (character == 15) { // Matt: rounder face, dark buzz cut, visible dark salt-and-pepper stubble
-    const uint16_t stubble = rgb565(83, 73, 68);
-    const uint16_t pepper = rgb565(91, 82, 77);
-    // Broaden the lower face into one continuous rounded silhouette so the
-    // cheek and jaw stubble sits on skin instead of extending beyond its edge.
-    game.fillRoundRect(cx + GP(-12), cy + GP(-2), GP(24), GP(16), GP(9), skin);
-    game.fillCircle(cx + GP(-6), cy + GP(2), GP(6), skin);
-    game.fillCircle(cx + GP(6), cy + GP(2), GP(6), skin);
-    // Close dark-brown buzz, with only a few muted pepper-gray strands.
-    game.fillRoundRect(cx + GP(-13), cy + GP(-15), GP(26), GP(8), GP(4), hair);
-    game.drawFastHLine(cx + GP(-9), cy + GP(-13), GP(18), rgb565(70, 59, 54));
-    for (int x = -10; x <= 10; x += 4)
-      game.drawPixel(cx + GP(x), cy + GP(-10 + (abs(x) % 3)),
-                     (x == -6 || x == 2 || x == 10) ? rgb565(103, 96, 91) : pepper);
-    // Stubble is deliberately darker and more continuous along both cheeks,
-    // jawline and chin so it remains visible at the small grower-picker scale.
-    for (int x = -9; x <= 9; x += 3) {
-      game.drawPixel(cx + GP(x), cy + GP(7), stubble);
-      game.drawPixel(cx + GP(x), cy + GP(9), stubble);
+  } else if (character == 15) { // Matt: natural oval lower face, close gray-speckled buzz, salt-and-pepper stubble
+    const uint16_t stubble = rgb565(91, 88, 84);
+    const uint16_t pepperDark = rgb565(43, 43, 44);
+    const uint16_t pepperLight = rgb565(126, 125, 121);
+    // Keep the lower face tapered and slightly longer, not widened into a round jaw.
+    game.fillRoundRect(cx + GP(-10), cy + GP(-2), GP(20), GP(14), GP(6), skin);
+    // Very short buzz: charcoal base with irregular gray and dark pepper flecks.
+    game.fillRoundRect(cx + GP(-13), cy + GP(-15), GP(26), GP(7), GP(3), hair);
+    const int8_t speckleX[] = {-11,-8,-5,-2,1,4,7,10,-9,-4,2,6,11,-6,0,8};
+    const int8_t speckleY[] = {-13,-12,-14,-11,-13,-12,-14,-12,-10,-10,-10,-10,-10,-12,-14,-12};
+    for (uint8_t i = 0; i < sizeof(speckleX); ++i) {
+      uint16_t fleck = (i % 3 == 0) ? pepperLight : pepperDark;
+      game.drawPixel(cx + GP(speckleX[i]), cy + GP(speckleY[i]), fleck);
     }
-    game.drawFastVLine(cx + GP(-9), cy + GP(3), GP(5), stubble);
-    game.drawFastVLine(cx + GP(9), cy + GP(3), GP(5), stubble);
-    game.drawFastHLine(cx + GP(-5), cy + GP(6), GP(10), smile);
-    game.drawPixel(cx + GP(-6), cy + GP(5), smile);
-    game.drawPixel(cx + GP(5), cy + GP(5), smile);
+    // A restrained, broken salt-and-pepper beard follows the cheeks and chin.
+    for (int x = -7; x <= 7; x += 2) {
+      game.drawPixel(cx + GP(x), cy + GP(8), (x % 4 == 0) ? pepperLight : stubble);
+      if (x >= -5 && x <= 5) game.drawPixel(cx + GP(x), cy + GP(10), stubble);
+    }
+    game.drawPixel(cx + GP(-9), cy + GP(5), stubble);
+    game.drawPixel(cx + GP(9), cy + GP(5), stubble);
+    game.drawPixel(cx + GP(-8), cy + GP(7), pepperLight);
+    game.drawPixel(cx + GP(8), cy + GP(7), pepperLight);
+    game.drawFastHLine(cx + GP(-4), cy + GP(6), GP(8), smile);
+    game.drawPixel(cx + GP(-5), cy + GP(5), smile);
+    game.drawPixel(cx + GP(4), cy + GP(5), smile);
   }
 
   // Signature dark Ray-Ban-style grow glasses for the full cast.
@@ -5236,11 +5237,11 @@ void drawFarmerInspector(int pose) {
   uint16_t shirt = suitedIPM ? rgb565(242, 244, 239) : farmerShirtColor(character);
   uint16_t pants = suitedIPM ? rgb565(238, 240, 235) : rgb565(22, 23, 26);
   uint16_t skin = character == 2 ? rgb565(133, 84, 61) : rgb565(230, 184, 143);
-  // IPM enters from the left so the selected grower has room to appear too.
-  // The selected IPM grower also uses the left entrance, but keeps the normal outfit.
+  // The selected grower always enters from the right. Only the separate,
+  // fully suited IPM visitor uses the left entrance.
   const float fs = page == PLANT_VIEW ? 1.5f : 1.0f;
-  const int cx = (suitedIPM || character == 15) ? (page == PLANT_VIEW ? 62 : 34)
-                                                  : (page == PLANT_VIEW ? 274 : 152);
+  const int cx = suitedIPM ? (page == PLANT_VIEW ? 62 : 34)
+                           : (page == PLANT_VIEW ? 274 : 152);
   const int footY = page == PLANT_VIEW ? 230 : 168;
   const int legH = (int)(18 * fs);
   const int legW = (int)(6 * fs);
@@ -5279,7 +5280,7 @@ void drawFarmerInspector(int pose) {
 
 void drawFarmerSpeechBubble(const FarmerSaying &saying) {
   bool zoomed = page == PLANT_VIEW;
-  bool leftVisitor = farmerOverlayIsIPMVisitor || farmerOverlayCharacter == 15;
+  bool leftVisitor = farmerOverlayIsIPMVisitor;
   int bubbleX = leftVisitor ? (zoomed ? 8 : 6) : (zoomed ? 181 : 59);
   int bubbleY = zoomed ? 80 : 37;
   int tailY = bubbleY + 43;
@@ -5298,8 +5299,7 @@ void startFarmerOverlay() {
   // re-stamps them only after a repaint and restores the art when he leaves.
   farmerOverlayCharacter = farmerCharacter;
   farmerOverlayIsIPMVisitor = false;
-  farmerOverlaySaying = farmerCharacter == 15
-      ? ipmPestSayings[random(5)] : farmerSayings[random(20)];
+  farmerOverlaySaying = farmerSayings[random(20)];
   farmerOverlayActive = true;
   farmerOverlayUntil = millis() + 4200UL;
   overlayDirty = false;
@@ -5309,15 +5309,10 @@ void startFarmerOverlay() {
 }
 
 void startIPMOverlay() {
-  // If IPM is already the selected grower, show that one character only.
-  // Otherwise bring in a separate, fully suited visitor from the left.
-  if (farmerCharacter == 15) {
-    farmerOverlayCharacter = 15;
-    farmerOverlayIsIPMVisitor = false;
-  } else {
-    farmerOverlayCharacter = 15;
-    farmerOverlayIsIPMVisitor = true;
-  }
+  // IPM is a separate role, even when Matt is also the selected grower.
+  // Always render the Tyvek-suited specialist from the left with IPM dialogue.
+  farmerOverlayCharacter = 15;
+  farmerOverlayIsIPMVisitor = true;
   farmerOverlaySaying = ipmPestSayings[random(5)];
   farmerOverlayActive = true;
   farmerOverlayUntil = millis() + 4200UL;
